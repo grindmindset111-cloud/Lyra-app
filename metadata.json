@@ -1,0 +1,6 @@
+{
+  "name": "Lyra",
+  "description": "Lyra is a production-ready AI collaboration and private workspace platform designed with an elegant, responsive interface modeled after premium modern chat models. Connect, chat, and manage project spaces seamlessly with integrated Gemini AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

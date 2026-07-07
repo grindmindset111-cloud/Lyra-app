@@ -1,0 +1,129 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id             String        @id @default(uuid())
+  email          String        @unique
+  name           String
+  passwordHash   String
+  avatarUrl      String?
+  resetToken     String?
+  resetTokenExp  DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  conversations  Conversation[]
+  groupMemberships GroupMember[]
+  messages       Message[]
+  ownedGroups    Group[]       @relation("GroupOwner")
+}
+
+model Conversation {
+  id            String    @id @default(uuid())
+  title         String
+  selectedModel String    @default("gemini-3.5-flash")
+  isPinned      Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages      Message[]
+}
+
+model Group {
+  id           String        @id @default(uuid())
+  name         String
+  description  String
+  ownerId      String
+  owner        User          @relation("GroupOwner", fields: [ownerId], references: [id])
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  members      GroupMember[]
+  messages     Message[]
+  tasks        Task[]
+  milestones   Milestone[]
+  documents    Document[]
+  roadmapItems RoadmapItem[]
+  aiMemory     String        @default("") // Collective group AI workspace memory context
+}
+
+model GroupMember {
+  id        String   @id @default(uuid())
+  groupId   String
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      String   @default("Member") // "Owner", "Admin", "Member"
+  createdAt DateTime @default(now())
+
+  @@unique([groupId, userId])
+}
+
+model Message {
+  id              String        @id @default(uuid())
+  conversationId  String?
+  conversation    Conversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  groupId         String?
+  group           Group?        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  senderId        String
+  sender          User          @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  senderName      String
+  senderAvatar    String?
+  content         String        @db.Text
+  timestamp       DateTime      @default(now())
+  isGroup         Boolean       @default(false)
+  replyToId       String?
+  reactions       String        @default("") // Comma-separated emoji reactions: "👍,❤️"
+  fileAttachment  String?       // URL or key for cloud storage
+  voiceAttachment String?       // URL or key for voice notes
+  voiceDuration   Int           @default(0)
+}
+
+model Task {
+  id          String    @id @default(uuid())
+  groupId     String
+  group       Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  title       String
+  description String    @db.Text
+  status      String    @default("Pending") // "Pending", "In Progress", "Completed"
+  assignedTo  String?   // Email or User ID of assigned member
+  milestoneId String?
+  dueDate     DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Milestone {
+  id          String   @id @default(uuid())
+  groupId     String
+  group       Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  title       String
+  targetDate  DateTime
+  isCompleted Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+model Document {
+  id        String   @id @default(uuid())
+  groupId   String
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  title     String
+  content   String   @db.Text
+  updatedAt DateTime @default(now()) @updatedAt
+}
+
+model RoadmapItem {
+  id          String   @id @default(uuid())
+  groupId     String
+  group       Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  quarter     String   // e.g., "Q3 2026"
+  title       String
+  description String   @db.Text
+  status      String   @default("Planned") // "Planned", "In Progress", "Done"
+  createdAt   DateTime @default(now())
+}
